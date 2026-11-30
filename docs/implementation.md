@@ -21,6 +21,14 @@ The Debian `interest-noawait` trigger watches the archive path. Trigger failures
 
 The helper can adopt the original locally tested `26.1027.30824` patch when its exact full hash and verified original backup match. Those hashes identify application bytes, not account or device data. The repository distributes neither archive.
 
+## Installation ownership
+
+The default root-owned installation policy and Debian lifecycle commands are unchanged. Non-root ownership is never accepted based on a distribution, account name, or a hard-coded UID. An administrator who has reviewed a non-root-owned installation can explicitly select `--trusted-owner UID` with either `--ensure` or `--restore`. This trusts that owner's ability to change application files; it is not evidence that the package came from a trusted publisher. Inspect numeric ownership with `stat -c '%u:%g %a %n' /usr/lib/chatgpt/resources/app.asar` before making this decision. Use the reviewed numeric UID, rather than blindly copying a name such as `nobody` or automatically trusting whatever UID the next update supplies.
+
+The opt-in requires a regular archive without group/other write permissions. Every ancestor must be a real directory owned by root or the explicitly trusted UID, without group/other write permissions. Root-owned state remains mandatory. A non-root-owned original is backed up with an independent, root-owned copy instead of a hard link. New state records its original UID and GID, and restoration reapplies those values. Existing root-owned backups and state remain compatible.
+
+Trust is per invocation and is not silently persisted. For example, after explicitly reviewing owner UID `12345`, use `sudo chatgpt-show-other-devices --ensure --trusted-owner 12345` and `sudo chatgpt-show-other-devices --restore --trusted-owner 12345`. Existing Debian hooks do not pass an owner override; they continue to handle root-owned installations only. Restore an opt-in installation manually before removing/purging the helper. Package-manager integration for opt-in installations and read-only/sandboxed packaging formats are separate work; this ownership option does not make every Linux installation automatically writable or supported.
+
 ## Validation scope
 
 Desktop app `26.1027.30824` on one Debian/Ubuntu-family Linux installation was tested manually: the missing entry returned after restarting the app. The persistent companion's trigger was activated and its already-enabled state verified. Broader pairing and platform compatibility is not asserted.

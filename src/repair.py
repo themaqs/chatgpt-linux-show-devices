@@ -10,6 +10,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import struct
 import sys
 import tempfile
@@ -261,12 +262,16 @@ def sync_directory(path):
 
 class Repair:
     def __init__(self, source=SOURCE, state_dir=STATE_DIR, legacy_backup=LEGACY_BACKUP,
-                 require_root=True):
+                 require_root=True, trusted_owner=None):
         self.source = Path(source)
         self.state_dir = Path(state_dir)
         self.backups = self.state_dir / 'backups'
         self.legacy_backup = Path(legacy_backup)
         self.require_root = require_root
+
+        if trusted_owner is not None and (not isinstance(trusted_owner, int) or trusted_owner < 0):
+            raise ValueError('The trusted owner must be a non-negative numeric UID.')
+        self.trusted_owner = trusted_owner
 
     @contextlib.contextmanager
     def locked(self):
@@ -288,8 +293,21 @@ class Repair:
         if self.source.is_symlink() or not self.source.is_file():
             raise Unsupported('The installed app archive is missing or is a symbolic link.')
         metadata = self.source.stat()
-        if self.require_root and (metadata.st_uid != 0 or metadata.st_mode & 0o022):
+        if not self.require_root:
+            return
+        if metadata.st_mode & 0o022:
             raise Unsupported('Unexpected app archive ownership or permissions.')
+        if metadata.st_uid == 0:
+            return
+        if metadata.st_uid != 0 and metadata.st_uid != self.trusted_owner:
+            raise Unsupported('The app archive is not root-owned. Review its installation and '
+                              'explicitly select --trusted-owner UID if appropriate.')
+        # Trust is an administrator decision, never inferred from a user name or distro.
+        for parent in self.source.absolute().parents:
+            info = parent.lstat()
+            if (not stat.S_ISDIR(info.st_mode) or info.st_uid not in (0, self.trusted_owner)
+                    or info.st_mode & 0o022):
+                raise Unsupported('The selected archive has an unsafe parent directory.')
 
     def record_result(self, result):
         result = dict(result, checked_at=now())
@@ -299,14 +317,23 @@ class Repair:
     def backup(self, original, version, expected_hash):
         safe_version = re.sub(r'[^A-Za-z0-9_.+-]', '_', version)
         destination = self.backups / (safe_version + '-' + expected_hash[:16] + '.asar')
+        private_copy = self.require_root and original.stat().st_uid != 0
         if destination.exists():
             if destination.is_symlink() or sha256(destination) != expected_hash:
                 raise Unsupported('The existing original backup does not match.')
+            if private_copy and (destination.stat().st_uid != 0
+                                 or destination.stat().st_mode & 0o022):
+                raise Unsupported('The existing original backup has unsafe ownership or permissions.')
             return destination
-        try:
-            os.link(original, destination)
-        except OSError:
+        if private_copy:
+            # A hard link or a non-root-owned backup could be changed by the trusted UID.
             shutil.copy2(original, destination)
+            os.chown(destination, 0, 0)
+        else:
+            try:
+                os.link(original, destination)
+            except OSError:
+                shutil.copy2(original, destination)
         if sha256(destination) != expected_hash:
             destination.unlink(missing_ok=True)
             raise Unsupported('Original backup verification failed.')
@@ -326,6 +353,10 @@ class Repair:
             if not self.source.exists():
                 return self.record_result({'status': 'app_not_installed'})
             self.validate_source()
+            source_metadata = self.source.stat()
+            ownership = ({'original_uid': source_metadata.st_uid,
+                          'original_gid': source_metadata.st_gid}
+                         if self.require_root and source_metadata.st_uid != 0 else {})
             original_hash = sha256(self.source)
             state = read_json(self.state_dir / 'state.json', {})
             if original_hash == state.get('patched_sha256'):
@@ -342,7 +373,7 @@ class Repair:
                 backup = self.backup(self.legacy_backup, version, LEGACY_ORIGINAL)
                 self.save_state({'version': version, 'original_sha256': LEGACY_ORIGINAL,
                                  'patched_sha256': LEGACY_PATCHED, 'backup': str(backup),
-                                 'kind': 'adopted_existing_patch'})
+                                 'kind': 'adopted_existing_patch', **ownership})
                 return self.record_result({'status': 'adopted_existing_patch', 'version': version})
             candidates = [(name, entry) for name, entry in entries(header)
                           if re.fullmatch(r'webview/assets/remote-connections-settings-[A-Za-z0-9_-]+\.js', name)]
@@ -399,7 +430,7 @@ class Repair:
                 backup = self.backup(self.source, version, original_hash)
                 new_state = {'version': version, 'original_sha256': original_hash,
                              'patched_sha256': patched_hash, 'backup': str(backup),
-                             'kind': 'guarded_ui_patch'}
+                             'kind': 'guarded_ui_patch', **ownership}
                 if candidates:
                     new_state['asset'] = patches[0][0]
                 else:
@@ -434,6 +465,8 @@ class Repair:
                 shutil.copy2(backup, temporary)
                 if sha256(temporary) != state['original_sha256']:
                     raise Unsupported('Restored archive verification failed.')
+                if self.require_root and 'original_uid' in state:
+                    os.chown(temporary, state['original_uid'], state['original_gid'])
                 with temporary.open('rb') as stream:
                     os.fsync(stream.fileno())
                 os.replace(temporary, self.source)
@@ -458,8 +491,12 @@ def main():
     modes.add_argument('--restore', action='store_true')
     modes.add_argument('--status', action='store_true')
     parser.add_argument('--quiet', action='store_true')
+    parser.add_argument('--trusted-owner', type=int, metavar='UID',
+                        help='Explicitly trust this non-root installation owner (numeric UID)')
     args = parser.parse_args()
-    repair = Repair()
+    if args.trusted_owner is not None and args.trusted_owner < 0:
+        parser.error('--trusted-owner must be a non-negative numeric UID')
+    repair = Repair(trusted_owner=args.trusted_owner)
     try:
         result = repair.ensure() if args.ensure else repair.restore() if args.restore else repair.status()
     except Exception as error:
