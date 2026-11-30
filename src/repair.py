@@ -82,6 +82,153 @@ def content(path, header, base, name):
     return result
 
 
+def replace_spans(asset, spans, marker=MARKER):
+    for start, end in sorted(spans, reverse=True):
+        if end - start < len(marker):
+            raise Unsupported('The replacement expression would change archive offsets.')
+        asset = asset[:start] + marker.ljust(end - start, b' ') + asset[end:]
+    return asset
+
+
+def legacy_patch(asset):
+    matches = list(ASSIGNMENT.finditer(asset))
+    if len(matches) != 1:
+        raise Unsupported('The known UI-only gate expression changed; the app was left untouched.')
+    match = matches[0]
+    gate_variable = match.group(1)
+    visibility = list(re.finditer(rb'(?<![A-Za-z0-9_$])(' + IDENTIFIER
+                                  + rb')=!' + re.escape(gate_variable) + rb'(?=[,;])', asset))
+    if len(visibility) != 1:
+        raise Unsupported('The UI visibility relationship changed; the app was left untouched.')
+    visible_variable = visibility[0].group(1)
+    if not re.search(rb'showControlOtherDevices:' + re.escape(visible_variable)
+                     + rb'(?=[,}])', asset):
+        raise Unsupported('The gate is no longer linked only to this UI entry; the app was left untouched.')
+    if b'Control other devices' not in asset:
+        raise Unsupported('The expected connection UI content is missing.')
+    return replace_spans(asset, [(match.start(2), match.end(2))])
+
+
+def rspack_modules(asset):
+    # Accept only the reviewed minified module-table shape, not arbitrary JS files.
+    boundary = re.compile(rb'(?:__webpack_modules__=\{|},)(' + IDENTIFIER
+                          + rb')\((' + IDENTIFIER + rb'),(' + IDENTIFIER
+                          + rb'),(' + IDENTIFIER + rb')\)\{')
+    matches = list(boundary.finditer(asset))
+    result = {}
+    for index, match in enumerate(matches):
+        module_id, _, exports, loader = match.groups()
+        if module_id in result:
+            raise Unsupported('Duplicate Rspack module identity.')
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(asset)
+        result[module_id] = (match.end(), asset[match.end():end], exports, loader)
+    return result
+
+
+def rspack_patches(source, header, base):
+    candidates = []
+    for name, entry in entries(header):
+        if not re.fullmatch(r'webview/assets/async/[0-9]+\.[A-Za-z0-9_-]+\.js', name):
+            continue
+        asset = content(source, header, base, name)
+        if GATE.encode() in asset:
+            candidates.append((name, asset))
+    if len(candidates) != 2:
+        raise Unsupported('The reviewed two-chunk Rspack gate layout changed.')
+    patches = []
+    identities = set()
+    page_count = search_count = 0
+    for name, asset in candidates:
+        if not re.search(rb'export const __rspack_esm_ids=\[[0-9]+\];', asset):
+            raise Unsupported('The Rspack chunk identity changed.')
+        modules = rspack_modules(asset)
+        owners = [(key, value) for key, value in modules.items() if GATE.encode() in value[1]]
+        if len(owners) != 1 or asset.count(GATE.encode()) != 1:
+            raise Unsupported('The Rspack gate module is ambiguous.')
+        module_id, (offset, body, exports, loader) = owners[0]
+        definitions = list(re.finditer(rb'(?<![A-Za-z0-9_$])(' + IDENTIFIER
+                                      + rb')="782640499"(?=[,;])', body))
+        if len(definitions) != 1:
+            raise Unsupported('The Rspack gate constant changed.')
+        flag = definitions[0].group(1)
+        identities.add((module_id, flag))
+        tables = list(re.finditer(re.escape(loader) + rb'\.d\(' + re.escape(exports)
+                                 + rb',\{\},\{([A-Za-z0-9_$:,]+)\}\)', body))
+        if len(tables) != 1:
+            raise Unsupported('The Rspack gate export changed.')
+        fields = tables[0].group(1).split(b',')
+        if any(field.count(b':') != 1 for field in fields):
+            raise Unsupported('The Rspack export table changed.')
+        exported = dict(field.split(b':') for field in fields)
+        if (len(exported) != len(fields) or exported.get(b'K0') != flag
+                or b'V4' not in exported or not re.search(
+                    rb'(?<![A-Za-z0-9_$])' + re.escape(exported[b'V4'])
+                    + rb'=\(0,' + IDENTIFIER + rb'\.un\)\(', body)):
+            raise Unsupported('The Rspack gate/navigation exports changed.')
+        if (b'settings.remoteConnections.tabs.accessOtherDevices' not in body
+                or b'Control other devices' not in body or b'V4:' not in body):
+            raise Unsupported('The Rspack navigation metadata changed.')
+        navigation = list(re.finditer(
+            rb'(?<![A-Za-z0-9_$])' + IDENTIFIER + rb'&&(!(' + IDENTIFIER
+            + rb')\((' + IDENTIFIER + rb')\.P,' + re.escape(flag)
+            + rb'\))&&' + IDENTIFIER + rb'\.push\(', body))
+        if len(navigation) != 1:
+            raise Unsupported('The Rspack navigation gate relationship changed.')
+        nav = navigation[0]
+        if b'({get:' + nav.group(2) + b'})=>' not in body:
+            raise Unsupported('The Rspack navigation state getter changed.')
+        if not re.search(re.escape(nav.group(3)) + rb'=' + re.escape(loader)
+                         + rb'\("[A-Za-z0-9_$]+"\)', body):
+            raise Unsupported('The Rspack gate reader import changed.')
+        if not re.match(IDENTIFIER + rb'\("access-other-devices",', body[nav.end():]):
+            raise Unsupported('The Rspack navigation destination changed.')
+        # Replace the gate read, preserving the negation and the readiness check.
+        spans = [(offset + nav.start(1) + 1, offset + nav.end(1))]
+        consumers = 0
+        for other_id, (start, consumer, _, consumer_loader) in modules.items():
+            if other_id == module_id:
+                continue
+            imports = list(re.finditer(rb'(?<![A-Za-z0-9_$])(' + IDENTIFIER + rb')='
+                                      + re.escape(consumer_loader) + rb'\("'
+                                      + re.escape(module_id) + rb'"\)', consumer))
+            for imported in imports:
+                shared = re.escape(imported.group(1))
+                reads = list(re.finditer(rb'(?<![A-Za-z0-9_$])(' + IDENTIFIER
+                                        + rb')=(\(0,(' + IDENTIFIER + rb')\.Zj\)\('
+                                        + shared + rb'\.K0\))', consumer))
+                if reads:
+                    if len(reads) != 1:
+                        raise Unsupported('The Rspack page gate is ambiguous.')
+                    read = reads[0]
+                    if not re.search(re.escape(read.group(3)) + rb'='
+                                     + re.escape(consumer_loader)
+                                     + rb'\("[A-Za-z0-9_$]+"\)', consumer):
+                        raise Unsupported('The Rspack page gate reader import changed.')
+                    inversions = list(re.finditer(rb'(?<![A-Za-z0-9_$])(' + IDENTIFIER
+                                                 + rb')=!' + re.escape(read.group(1))
+                                                 + rb'(?=[,;])', consumer))
+                    if len(inversions) != 1 or not re.search(
+                            rb'showControlOtherDevices:' + re.escape(inversions[0].group(1))
+                            + rb'(?=[,}])', consumer):
+                        raise Unsupported('The Rspack page visibility relationship changed.')
+                    spans.append((start + read.start(2), start + read.end(2)))
+                    page_count += 1
+                    consumers += 1
+                elif re.search(rb'connections:\(\{get:(' + IDENTIFIER
+                               + rb')\}\)=>\1\(' + shared + rb'\.V4\)', consumer):
+                    search_count += 1
+                    consumers += 1
+                else:
+                    raise Unsupported('An unreviewed Rspack gate consumer was found.')
+        if consumers != 1:
+            raise Unsupported('The Rspack gate consumer layout changed.')
+        # The navigation predicate is shorter than MARKER; false is still padded.
+        patches.append((name, asset, replace_spans(asset, spans, marker=b'!1')))
+    if len(identities) != 1 or page_count != 1 or search_count != 1:
+        raise Unsupported('The paired Rspack gate modules disagree.')
+    return patches
+
+
 def read_json(path, default=None):
     if not path.exists():
         return default
@@ -199,42 +346,32 @@ class Repair:
                 return self.record_result({'status': 'adopted_existing_patch', 'version': version})
             candidates = [(name, entry) for name, entry in entries(header)
                           if re.fullmatch(r'webview/assets/remote-connections-settings-[A-Za-z0-9_-]+\.js', name)]
-            if len(candidates) != 1:
+            if len(candidates) > 1:
                 raise Unsupported('The connection settings asset layout changed; the app was left untouched.')
-            asset_name, entry = candidates[0]
-            asset = content(self.source, header, base, asset_name)
-            matches = list(ASSIGNMENT.finditer(asset))
-            if len(matches) != 1:
-                raise Unsupported('The known UI-only gate expression changed; the app was left untouched.')
-            match = matches[0]
-            gate_variable = match.group(1)
-            visibility = list(re.finditer(rb'(?<![A-Za-z0-9_$])(' + IDENTIFIER
-                                          + rb')=!' + re.escape(gate_variable) + rb'(?=[,;])', asset))
-            if len(visibility) != 1:
-                raise Unsupported('The UI visibility relationship changed; the app was left untouched.')
-            visible_variable = visibility[0].group(1)
-            if not re.search(rb'showControlOtherDevices:' + re.escape(visible_variable)
-                             + rb'(?=[,}])', asset):
-                raise Unsupported('The gate is no longer linked only to this UI entry; the app was left untouched.')
-            if b'Control other devices' not in asset:
-                raise Unsupported('The expected connection UI content is missing.')
-            expression = match.group(2)
-            if len(expression) < len(MARKER):
-                raise Unsupported('The replacement expression would change archive offsets.')
-            replacement = MARKER.ljust(len(expression), b' ')
-            patched_asset = asset[:match.start(2)] + replacement + asset[match.end(2):]
-            old_hash = hashlib.sha256(asset).hexdigest()
-            new_hash = hashlib.sha256(patched_asset).hexdigest()
-            integrity = entry.get('integrity', {})
-            if (integrity.get('algorithm') != 'SHA256' or integrity.get('hash') != old_hash
-                    or integrity.get('blocks') != [old_hash]
-                    or len(asset) > integrity.get('blockSize', 0)
-                    or raw_header.count(old_hash.encode()) != 2):
-                raise Unsupported('The target file integrity layout changed; the app was left untouched.')
-            patched_header = raw_header.replace(old_hash.encode(), new_hash.encode())
+            if candidates:
+                asset_name, _ = candidates[0]
+                asset = content(self.source, header, base, asset_name)
+                patches = [(asset_name, asset, legacy_patch(asset))]
+            else:
+                patches = rspack_patches(self.source, header, base)
+            patched_header = raw_header
+            for asset_name, asset, patched_asset in patches:
+                entry = node(header, asset_name)
+                old_hash = hashlib.sha256(asset).hexdigest()
+                new_hash = hashlib.sha256(patched_asset).hexdigest()
+                integrity = entry.get('integrity', {})
+                if (integrity.get('algorithm') != 'SHA256' or integrity.get('hash') != old_hash
+                        or integrity.get('blocks') != [old_hash]
+                        or len(asset) > integrity.get('blockSize', 0)
+                        or raw_header.count(old_hash.encode()) != 2):
+                    raise Unsupported('The target file integrity layout changed; the app was left untouched.')
+                if len(patched_asset) != len(asset):
+                    raise Unsupported('The proposed patch would change archive offsets.')
+                patched_header = patched_header.replace(old_hash.encode(), new_hash.encode())
             decoded = json.loads(patched_header)
-            node(decoded, asset_name)['integrity'] = integrity
-            if decoded != header or len(patched_asset) != len(asset):
+            for asset_name, _, _ in patches:
+                node(decoded, asset_name)['integrity'] = node(header, asset_name)['integrity']
+            if decoded != header:
                 raise Unsupported('The proposed patch would change unrelated archive metadata.')
             metadata = self.source.stat()
             fd, temporary_name = tempfile.mkstemp(prefix='.chatgpt-show-devices-', dir=self.source.parent)
@@ -245,22 +382,28 @@ class Repair:
                 with temporary.open('r+b') as stream:
                     stream.seek(16)
                     stream.write(patched_header)
-                    stream.seek(base + int(entry['offset']))
-                    stream.write(patched_asset)
+                    for asset_name, _, patched_asset in patches:
+                        stream.seek(base + int(node(header, asset_name)['offset']))
+                        stream.write(patched_asset)
                     stream.flush()
                     os.fsync(stream.fileno())
                 if self.require_root:
                     os.chown(temporary, metadata.st_uid, metadata.st_gid)
                 test_header, _, test_base = archive(temporary)
-                if content(temporary, test_header, test_base, asset_name) != patched_asset:
-                    raise Unsupported('Patched archive verification failed.')
+                for asset_name, _, patched_asset in patches:
+                    if content(temporary, test_header, test_base, asset_name) != patched_asset:
+                        raise Unsupported('Patched archive verification failed.')
                 if temporary.stat().st_size != metadata.st_size or sha256(self.source) != original_hash:
                     raise Unsupported('The app changed during preparation; no changes made.')
                 patched_hash = sha256(temporary)
                 backup = self.backup(self.source, version, original_hash)
                 new_state = {'version': version, 'original_sha256': original_hash,
                              'patched_sha256': patched_hash, 'backup': str(backup),
-                             'asset': asset_name, 'kind': 'guarded_ui_patch'}
+                             'kind': 'guarded_ui_patch'}
+                if candidates:
+                    new_state['asset'] = patches[0][0]
+                else:
+                    new_state['assets'] = [name for name, _, _ in patches]
                 # Save recovery metadata before the atomic replacement to survive interruption.
                 self.save_state(new_state)
                 os.replace(temporary, self.source)
