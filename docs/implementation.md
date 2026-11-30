@@ -29,6 +29,16 @@ The opt-in requires a regular archive without group/other write permissions. Eve
 
 Trust is per invocation and is not silently persisted. For example, after explicitly reviewing owner UID `12345`, use `sudo chatgpt-show-other-devices --ensure --trusted-owner 12345` and `sudo chatgpt-show-other-devices --restore --trusted-owner 12345`. Existing Debian hooks do not pass an owner override; they continue to handle root-owned installations only. Restore an opt-in installation manually before removing/purging the helper. Package-manager integration for opt-in installations and read-only/sandboxed packaging formats are separate work; this ownership option does not make every Linux installation automatically writable or supported.
 
+## Alternate installation paths
+
+Use `--source /absolute/path/to/resources/app.asar` with `--ensure`, `--restore`, or `--status` to select another installation. The helper does not search for installations or choose among multiple matches. Relative paths and `..` components are rejected. For custom paths, all ancestor directories must pass the ownership and permission checks even if the archive itself is root-owned. Symlinked archives and ancestor directories are not accepted for modification. All existing application-identity, layout, and integrity checks remain required.
+
+The default path continues to use `/var/lib/chatgpt-show-other-devices/` directly. Each custom path uses `/var/lib/chatgpt-show-other-devices/installations/<SHA256-of-path>/`, with its own lock, results, state, and backups. New state records the selected source path and refuses reuse for a different archive. Old state without this field is accepted only for the original default installation. `--status` includes `source` and `state_dir` for diagnostics and does not create directories. The optional legacy backup is looked up beside the selected archive, never beside another installation.
+
+For example, use `sudo chatgpt-show-other-devices --ensure --source /opt/chatgpt/resources/app.asar`, then check `chatgpt-show-other-devices --status --source /opt/chatgpt/resources/app.asar`. Restore with `sudo chatgpt-show-other-devices --restore --source /opt/chatgpt/resources/app.asar`. Add the explicitly reviewed `--trusted-owner UID` on modifying commands if necessary. Always supply the same path on later operations; moving an installation does not migrate recovery state automatically.
+
+Debian's existing trigger and maintainer scripts still target only the default path. They neither discover nor automatically restore custom installations. Restore each custom installation manually before removing the helper, especially before Debian purge deletes its whole state directory. Automatic update hooks for other installation paths and package managers are not implemented in this step. Selecting a path also does not make read-only packages such as mounted AppImages or sandboxed installations writable.
+
 ## Validation scope
 
 Desktop app `26.1027.30824` on one Debian/Ubuntu-family Linux installation was tested manually: the missing entry returned after restarting the app. The persistent companion's trigger was activated and its already-enabled state verified. Broader pairing and platform compatibility is not asserted.

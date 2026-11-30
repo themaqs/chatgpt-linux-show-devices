@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Maintain the requested UI-only change after Debian package updates."""
+"""Maintain the requested UI-only change in a compatible installed app archive."""
 
 import argparse
 import contextlib
@@ -261,14 +261,25 @@ def sync_directory(path):
 
 
 class Repair:
-    def __init__(self, source=SOURCE, state_dir=STATE_DIR, legacy_backup=LEGACY_BACKUP,
+    def __init__(self, source=SOURCE, state_dir=None, legacy_backup=None,
                  require_root=True, trusted_owner=None):
         self.source = Path(source)
+        if not self.source.is_absolute() or '..' in self.source.parts or not self.source.name:
+            raise ValueError('The source must be an absolute archive path without parent traversal.')
+        self.state_parents = []
+        if state_dir is None:
+            if self.source == SOURCE:
+                state_dir = STATE_DIR
+            else:
+                key = hashlib.sha256(os.fsencode(self.source)).hexdigest()
+                state_dir = STATE_DIR / 'installations' / key
+                self.state_parents = [STATE_DIR, STATE_DIR / 'installations']
         self.state_dir = Path(state_dir)
         self.backups = self.state_dir / 'backups'
-        self.legacy_backup = Path(legacy_backup)
+        self.legacy_backup = (Path(legacy_backup) if legacy_backup is not None else
+                              self.source.with_name(self.source.name
+                                                    + '.before-devices-unhide-26.1027.30824'))
         self.require_root = require_root
-
         if trusted_owner is not None and (not isinstance(trusted_owner, int) or trusted_owner < 0):
             raise ValueError('The trusted owner must be a non-negative numeric UID.')
         self.trusted_owner = trusted_owner
@@ -277,7 +288,7 @@ class Repair:
     def locked(self):
         if self.require_root and os.geteuid() != 0:
             raise RuntimeError('Administrator privileges are required.')
-        for path in [self.state_dir, self.backups]:
+        for path in [*self.state_parents, self.state_dir, self.backups]:
             if path.is_symlink():
                 raise Unsupported('Unexpected state directory symbolic link.')
             path.mkdir(mode=0o755, parents=True, exist_ok=True)
@@ -297,7 +308,7 @@ class Repair:
             return
         if metadata.st_mode & 0o022:
             raise Unsupported('Unexpected app archive ownership or permissions.')
-        if metadata.st_uid == 0:
+        if metadata.st_uid == 0 and self.source == SOURCE:
             return
         if metadata.st_uid != 0 and metadata.st_uid != self.trusted_owner:
             raise Unsupported('The app archive is not root-owned. Review its installation and '
@@ -308,6 +319,13 @@ class Repair:
             if (not stat.S_ISDIR(info.st_mode) or info.st_uid not in (0, self.trusted_owner)
                     or info.st_mode & 0o022):
                 raise Unsupported('The selected archive has an unsafe parent directory.')
+
+    def read_state(self):
+        state = read_json(self.state_dir / 'state.json', {})
+        # Old Debian state did not store a source path; it belongs to SOURCE only.
+        if state and state.get('source', str(SOURCE)) != str(self.source):
+            raise Unsupported('The saved state belongs to a different application archive.')
+        return state
 
     def record_result(self, result):
         result = dict(result, checked_at=now())
@@ -340,7 +358,8 @@ class Repair:
         return destination
 
     def save_state(self, state):
-        atomic_json(self.state_dir / 'state.json', dict(state, installed_at=now()))
+        atomic_json(self.state_dir / 'state.json',
+                    dict(state, source=str(self.source), installed_at=now()))
         # Keep the current original plus one previous original. Only our own backups are eligible.
         current = Path(state['backup'])
         others = sorted((p for p in self.backups.glob('*.asar') if p != current),
@@ -358,7 +377,7 @@ class Repair:
                           'original_gid': source_metadata.st_gid}
                          if self.require_root and source_metadata.st_uid != 0 else {})
             original_hash = sha256(self.source)
-            state = read_json(self.state_dir / 'state.json', {})
+            state = self.read_state()
             if original_hash == state.get('patched_sha256'):
                 return self.record_result({'status': 'already_enabled', 'version': state['version']})
             header, raw_header, base = archive(self.source)
@@ -446,7 +465,7 @@ class Repair:
 
     def restore(self):
         with self.locked():
-            state = read_json(self.state_dir / 'state.json', {})
+            state = self.read_state()
             if not state or not self.source.exists():
                 return self.record_result({'status': 'nothing_to_restore'})
             self.validate_source()
@@ -476,10 +495,11 @@ class Repair:
                 temporary.unlink(missing_ok=True)
 
     def status(self):
-        state = read_json(self.state_dir / 'state.json', {})
+        state = self.read_state()
         result = read_json(self.state_dir / 'last-result.json', {})
         current = sha256(self.source) if self.source.is_file() else None
         return {'enabled': bool(current and current == state.get('patched_sha256')),
+                'source': str(self.source), 'state_dir': str(self.state_dir),
                 'version': state.get('version'), 'backup': state.get('backup'),
                 'last_result': result}
 
@@ -491,12 +511,17 @@ def main():
     modes.add_argument('--restore', action='store_true')
     modes.add_argument('--status', action='store_true')
     parser.add_argument('--quiet', action='store_true')
+    parser.add_argument('--source', type=Path, default=SOURCE, metavar='PATH',
+                        help='Absolute app.asar path (default: %(default)s)')
     parser.add_argument('--trusted-owner', type=int, metavar='UID',
                         help='Explicitly trust this non-root installation owner (numeric UID)')
     args = parser.parse_args()
     if args.trusted_owner is not None and args.trusted_owner < 0:
         parser.error('--trusted-owner must be a non-negative numeric UID')
-    repair = Repair(trusted_owner=args.trusted_owner)
+    try:
+        repair = Repair(source=args.source, trusted_owner=args.trusted_owner)
+    except ValueError as error:
+        parser.error(str(error))
     try:
         result = repair.ensure() if args.ensure else repair.restore() if args.restore else repair.status()
     except Exception as error:

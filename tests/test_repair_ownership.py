@@ -74,7 +74,7 @@ class OwnershipTest(unittest.TestCase):
                     self.validate(uid, trusted_owner=12345, mode=mode)
 
     def test_non_root_trust_rejects_unsafe_parent_directories(self):
-        for source_uid in [12345]:
+        for source_uid in [0, 12345]:
             for uid, mode in [(23456, stat.S_IFDIR | 0o755),
                               (12345, stat.S_IFDIR | 0o775),
                               (0, stat.S_IFDIR | 0o777),
@@ -83,6 +83,7 @@ class OwnershipTest(unittest.TestCase):
                         self.assertRaisesRegex(repair.Unsupported, 'unsafe parent'):
                     self.validate(source_uid, trusted_owner=12345,
                                   parent=types.SimpleNamespace(st_uid=uid, st_mode=mode))
+
     def test_non_root_backup_is_an_independent_root_owned_copy(self):
         helper = repair.Repair(self.source, self.root / 'state', trusted_owner=12345)
         helper.backups.mkdir(parents=True)
