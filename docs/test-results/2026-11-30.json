@@ -1,0 +1,33 @@
+{
+  "date": "2026-11-30",
+  "project_version": "1.1.0",
+  "method": "Local Docker containers via scripts/test_distros.sh",
+  "scope": "Synthetic archives, helpers, discovery, approval boundaries, and ACLs on temporary files",
+  "not_tested": ["Desktop application in these containers", "Physical TPM hardware", "Boot-time udev persistence"],
+  "results": [
+    {
+      "os": "Debian GNU/Linux 13 (trixie)",
+      "image": "debian:13-slim",
+      "digest": "debian@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0",
+      "python": "3.13.5",
+      "tests_run": 48,
+      "result": "passed"
+    },
+    {
+      "os": "Fedora Linux 44 (Container Image)",
+      "image": "fedora:44",
+      "digest": "fedora@sha256:15da97ed9aa94dd3d92c3925eb89520f6c80e07ea7ee24cba848d1f8b6912b3e",
+      "python": "3.14.10",
+      "tests_run": 48,
+      "result": "passed"
+    },
+    {
+      "os": "Arch Linux (rolling)",
+      "image": "archlinux:base",
+      "digest": "archlinux@sha256:375a401bb3c6376b37f40b6dfa25067db37ec78d0b7af67ae6315f43a0184a9d",
+      "python": "3.14.10",
+      "tests_run": 48,
+      "result": "passed"
+    }
+  ]
+}

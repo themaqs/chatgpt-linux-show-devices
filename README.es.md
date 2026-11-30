@@ -16,6 +16,10 @@ No modifica el inicio de sesión, la MFA, el emparejamiento ni los permisos del 
 
 En **Manjaro Linux (rolling, x86_64)** con ChatGPT **26.1120.50957** (paquete `26.1120.50957-1`) se han verificado la detección, el parche, la restauración, la autorización y una conexión remota. El proyecto original probó **26.1027.30824** en un sistema de la familia Debian/Ubuntu, sin registrar la versión exacta del sistema operativo. Consulta el [alcance de las pruebas](docs/implementation.md#validation-scope). Las demás instalaciones se comprueban por su estructura; no se presupone su compatibilidad.
 
+Las 48 pruebas también pasaron en contenedores Debian 13, Fedora 44 y Arch Linux. Comprueban las herramientas y archivos sintéticos, no la aplicación gráfica, el TPM real ni la persistencia tras reiniciar.
+
+Observación del **2026-11-30**: la pestaña estaba oculta en la versión Linux sin modificar que se probó (`26.1120.50957`). La existencia del código y una conexión exitosa tras el parche no demuestran soporte oficial ni explican la decisión de despliegue.
+
 ## Ejecución
 
 Requisitos: Linux, Python **3.10+**, una instalación compatible que permita escritura y permisos de administrador para los cambios. Usa tu usuario habitual; el lanzador solicitará `sudo` cuando sea necesario.
@@ -35,7 +39,9 @@ Para una ubicación personalizada o varias instalaciones, indica el archivo:
 python3 run.py --source /absolute/path/to/resources/app.asar
 ```
 
-Vuelve a ejecutarlo después de actualizar la aplicación: este método no instala mecanismos de actualización automática. No se admiten imágenes de solo lectura ni estructuras desconocidas. La compatibilidad depende de la instalación, no solo de la distribución.
+Después de cada actualización de ChatGPT, comprueba si la pestaña ya está disponible de forma nativa. Si lo está, deja de usar este parche. Si no, cierra la aplicación y ejecuta `python3 run.py --check`, seguido de `python3 run.py`: la actualización puede sustituir el archivo modificado. Este método no instala mecanismos de actualización automática. Nunca fuerces un formato incompatible.
+
+No se admiten imágenes de solo lectura ni estructuras desconocidas. La compatibilidad depende de la instalación, no solo de la distribución.
 
 ## Copias de seguridad y recuperación
 

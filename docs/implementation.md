@@ -60,6 +60,10 @@ The existing Debian entry point and lifecycle scripts remain independent.
 
 ## Validation scope
 
+### Upstream availability
+
+As checked on 2026-11-30, upstream issue [openai/codex#52641](https://github.com/openai/codex/issues/52641) already tracks the missing Linux controller tab. A project contributor stated on 2026-10-12 that controlling other devices was not yet supported on Linux and was planned for the future. This workaround's successful local test does not establish official support. Check the unmodified app after updates and stop applying the workaround when native support becomes available.
+
 | App version | Operating system | Verified behavior |
 | --- | --- | --- |
 | `26.1120.50957` | Manjaro Linux, rolling, x86_64; package `chatgpt-desktop 26.1120.50957-1`; Python `3.14.10` | Discovery, read-only inspection, patching, exact restoration, UI visibility, authorization, and an actual remote connection. |
@@ -71,7 +75,19 @@ Unit tests use generated archives to test update reapplication, minified variabl
 
 Rspack tests use independently written synthetic modules, including incomplete relationships and corrupt second-chunk integrity. When Node.js is available, an additional test evaluates those synthetic modules with mocked dependencies to check visibility for both gate values and preserve readiness checks.
 
-The complete Manjaro archive also passed disposable-copy checks for integrity, unchanged unrelated bytes, and repeated execution. The automated suite was run on Manjaro with Python `3.14.10`, including real temporary-file ACL tests. CI is configured for Ubuntu `22.04` and `24.04`; that configuration is not a claim of a newly observed passing CI run.
+The complete Manjaro archive also passed disposable-copy checks for integrity, unchanged unrelated bytes, and repeated execution. The automated suite was run on Manjaro with Python `3.14.10`, including real temporary-file ACL tests. Release `v1.1.0` CI passed on Ubuntu `22.04` and `24.04`, including the existing Debian package build, payload verification, installation, trigger, and purge checks. This is automated helper/package validation, not a native ChatGPT runtime test on Ubuntu.
+
+### Local container validation
+
+The following results were verified from Docker test logs on 2026-11-30 using `bash scripts/test_distros.sh` against project version `1.1.0`:
+
+| Container | Python | Result |
+| --- | --- | --- |
+| Debian GNU/Linux 13 (trixie), `debian:13-slim` | `3.13.5` | 48 tests passed |
+| Fedora Linux 44, `fedora:44` | `3.14.10` | 48 tests passed |
+| Arch Linux, `archlinux:base` | `3.14.10` | 48 tests passed |
+
+These exercise synthetic archive patching/restoration, discovery, approval boundaries, and real ACLs on temporary ordinary files. They do not run the proprietary desktop app, access a physical TPM, or verify boot-time udev behavior. Image digests and summarized results are recorded in [the test snapshot](test-results/2026-11-30.json).
 
 Tests cover both archive layouts, ownership policy, isolated state, discovery, confirmation boundaries, and reversible ACL changes on temporary files. No proprietary application archive is required by the test suite. Validation of these installations does not guarantee compatibility with every Linux packaging format or future app release.
 

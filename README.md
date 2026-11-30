@@ -16,6 +16,10 @@ Login, MFA, pairing, and server-side permissions are unchanged.
 
 Verified on **Manjaro Linux (rolling, x86_64)** with ChatGPT **26.1120.50957** (package `26.1120.50957-1`): automatic discovery, patching, restoration, authorization, and a remote connection. The original project tested **26.1027.30824** on a Debian/Ubuntu-family system; its exact OS release was not recorded. See [validation details](docs/implementation.md#validation-scope). Other installations are checked structurally, not assumed compatible.
 
+The 48-test suite also passed in Debian 13, Fedora 44, and Arch Linux containers. Container tests cover the helpers and synthetic archives, not the desktop app, real TPM hardware, or reboot persistence.
+
+Observation dated **2026-11-30**: the tab was hidden in the unmodified Linux build tested here (`26.1120.50957`). Existing client code and a successful patched connection do not establish official Linux support or explain the rollout decision.
+
 ## Run
 
 Requires Linux, Python **3.10+**, a compatible writable installation, and administrator access for changes. Run as your normal user; the launcher requests `sudo` when needed.
@@ -35,7 +39,9 @@ For a custom location or multiple installations:
 python3 run.py --source /absolute/path/to/resources/app.asar
 ```
 
-Rerun after app updates; this workflow does not install automatic update hooks. Read-only images and unknown archive layouts are not supported. Compatibility depends on the installation, not just the distribution.
+After every ChatGPT update, check whether the tab is now available natively. If it is, stop using this workaround. Otherwise, quit the app and rerun `python3 run.py --check`, then `python3 run.py`: updates can replace the patched archive. This workflow installs no automatic update hooks. Never force an unsupported layout.
+
+Read-only images and unknown archive layouts are not supported. Compatibility depends on the installation, not just the distribution.
 
 ## Backup and recovery
 
