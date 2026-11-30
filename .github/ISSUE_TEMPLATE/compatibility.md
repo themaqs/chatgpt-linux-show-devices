@@ -8,7 +8,8 @@ assignees: ""
 
 Desktop app version:
 Distribution and version:
-Helper package version:
+Repository commit or helper package version:
+Architecture and Python version:
 Install method and app path:
 Entry visible after completely restarting the app:
 Actual pairing tested (separate from entry visibility):

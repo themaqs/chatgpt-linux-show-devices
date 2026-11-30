@@ -10,6 +10,10 @@ The launcher discovers the app and checks its identity, JavaScript layout, permi
 
 Login, MFA, pairing, and server-side permissions are unchanged.
 
+## Tested compatibility
+
+Verified on **Manjaro Linux (rolling, x86_64)** with ChatGPT **26.1120.50957** (package `26.1120.50957-1`): automatic discovery, patching, restoration, authorization, and a remote connection. The original project tested **26.1027.30824** on a Debian/Ubuntu-family system; its exact OS release was not recorded. See [validation details](docs/implementation.md#validation-scope). Other installations are checked structurally, not assumed compatible.
+
 ## Run
 
 Requires Linux, Python **3.10+**, a compatible writable installation, and administrator access for changes. Run as your normal user; the launcher requests `sudo` when needed.
@@ -67,4 +71,6 @@ The original Debian packaging remains in `packaging/debian/`.
 
 ## License
 
-[MIT](LICENSE). Based on [DiYulin's original project](https://github.com/DiYulin/chatgpt-linux-show-devices). Unofficial; not affiliated with or endorsed by OpenAI. No upstream application files or account data are distributed.
+[MIT](LICENSE). Unofficial; not affiliated with or endorsed by OpenAI. No upstream application files or account data are distributed.
+
+Thanks to [DiYulin](https://github.com/DiYulin/chatgpt-linux-show-devices) for the original implementation and reversible patch design.

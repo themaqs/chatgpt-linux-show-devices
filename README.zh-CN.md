@@ -10,6 +10,10 @@
 
 登录、MFA、设备配对和服务端权限不受修改。
 
+## 已测试的兼容性
+
+已在 **Manjaro Linux（滚动发行版，x86_64）** 和 ChatGPT **26.1120.50957**（软件包 `26.1120.50957-1`）上验证自动发现、修补、恢复、授权及远程连接。原项目曾在 Debian/Ubuntu 系统上测试 **26.1027.30824**，但未记录具体系统版本。详见[验证范围](docs/implementation.md#validation-scope)。其他安装会进行结构检查，不默认兼容。
+
 ## 运行
 
 要求：Linux、Python **3.10+**、兼容且可写的客户端安装，以及修改文件所需的管理员权限。以普通用户运行，启动器会在必要时调用 `sudo`。
@@ -67,4 +71,6 @@ sudo python3 -I scripts/tpm_user_access.py --user "$(id -un)" --restore
 
 ## 许可证
 
-[MIT](LICENSE)。基于 [DiYulin 的原项目](https://github.com/DiYulin/chatgpt-linux-show-devices)。非官方项目，与 OpenAI 无关联，也未获其背书。不分发上游应用文件或账户数据。
+[MIT](LICENSE)。非官方项目，与 OpenAI 无关联，也未获其背书。不分发上游应用文件或账户数据。
+
+感谢 [DiYulin](https://github.com/DiYulin/chatgpt-linux-show-devices) 提供最初实现和可回滚的补丁设计。

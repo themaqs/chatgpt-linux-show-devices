@@ -10,6 +10,10 @@ El lanzador localiza la aplicación y comprueba su identidad, la estructura de J
 
 No modifica el inicio de sesión, la MFA, el emparejamiento ni los permisos del servidor.
 
+## Compatibilidad probada
+
+En **Manjaro Linux (rolling, x86_64)** con ChatGPT **26.1120.50957** (paquete `26.1120.50957-1`) se han verificado la detección, el parche, la restauración, la autorización y una conexión remota. El proyecto original probó **26.1027.30824** en un sistema de la familia Debian/Ubuntu, sin registrar la versión exacta del sistema operativo. Consulta el [alcance de las pruebas](docs/implementation.md#validation-scope). Las demás instalaciones se comprueban por su estructura; no se presupone su compatibilidad.
+
 ## Ejecución
 
 Requisitos: Linux, Python **3.10+**, una instalación compatible que permita escritura y permisos de administrador para los cambios. Usa tu usuario habitual; el lanzador solicitará `sudo` cuando sea necesario.
@@ -67,4 +71,6 @@ Los archivos originales de empaquetado Debian siguen en `packaging/debian/`.
 
 ## Licencia
 
-[MIT](LICENSE). Basado en el [proyecto original de DiYulin](https://github.com/DiYulin/chatgpt-linux-show-devices). Proyecto no oficial, sin afiliación ni aprobación de OpenAI. No se distribuyen archivos de la aplicación original ni datos de cuentas.
+[MIT](LICENSE). Proyecto no oficial, sin afiliación ni aprobación de OpenAI. No se distribuyen archivos de la aplicación original ni datos de cuentas.
+
+Gracias a [DiYulin](https://github.com/DiYulin/chatgpt-linux-show-devices) por la implementación original y el diseño reversible del parche.

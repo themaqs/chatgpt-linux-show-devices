@@ -8,6 +8,8 @@ For compatibility reports, include the desktop app version, distribution, instal
 
 Report UI visibility and actual device pairing separately. A visible tab alone is not proof of successful remote control.
 
+Record new validated environments in [validation scope](docs/implementation.md#validation-scope), including app/package version, OS release or rolling status, architecture, Python version, and the exact features tested. Distinguish manual runtime validation from synthetic tests and configured CI targets.
+
 Do not attach `auth.json`, tokens, cookies, device keys, chat history, application archives, proprietary JavaScript bundles, or project files. A minimal synthetic reproduction is preferred. Do not remove matching or integrity checks to accommodate an unknown application layout.
 
 Use the issue tracker for ordinary compatibility failures. See [SECURITY.md](SECURITY.md) for security reports.

@@ -2,7 +2,7 @@
 
 The default target is `/usr/lib/chatgpt/resources/app.asar`. Only the official app identity `openai-codex-electron` is accepted. The original single-asset layout and the reviewed two-chunk Rspack layout are supported structurally; installation ownership and permissions must still pass the existing checks.
 
-The helper requires all of the following before preparing a change:
+For the original single-asset layout, the helper requires all of the following before preparing a change:
 
 1. One assignment reads the known gate `782640499`.
 2. One variable directly inverts that value.
@@ -27,7 +27,7 @@ The default root-owned installation policy and Debian lifecycle commands are unc
 
 The opt-in requires a regular archive without group/other write permissions. Every ancestor must be a real directory owned by root or the explicitly trusted UID, without group/other write permissions. Root-owned state remains mandatory. A non-root-owned original is backed up with an independent, root-owned copy instead of a hard link. New state records its original UID and GID, and restoration reapplies those values. Existing root-owned backups and state remain compatible.
 
-Trust is per invocation and is not silently persisted. For example, after explicitly reviewing owner UID `12345`, use `sudo chatgpt-show-other-devices --ensure --trusted-owner 12345` and `sudo chatgpt-show-other-devices --restore --trusted-owner 12345`. Existing Debian hooks do not pass an owner override; they continue to handle root-owned installations only. Restore an opt-in installation manually before removing/purging the helper. Package-manager integration for opt-in installations and read-only/sandboxed packaging formats are separate work; this ownership option does not make every Linux installation automatically writable or supported.
+Trust is per invocation and is not silently persisted. From the repository directory, after explicitly reviewing owner UID `12345`, use `sudo python3 -I src/repair.py --ensure --trusted-owner 12345` and `sudo python3 -I src/repair.py --restore --trusted-owner 12345`. Existing Debian hooks do not pass an owner override; they continue to handle root-owned installations only. Restore an opt-in installation manually before removing/purging the helper. Package-manager integration for opt-in installations and read-only/sandboxed packaging formats are separate work; this ownership option does not make every Linux installation automatically writable or supported.
 
 ## Alternate installation paths
 
@@ -35,7 +35,7 @@ Use `--source /absolute/path/to/resources/app.asar` with `--ensure`, `--restore`
 
 The default path continues to use `/var/lib/chatgpt-show-other-devices/` directly. Each custom path uses `/var/lib/chatgpt-show-other-devices/installations/<SHA256-of-path>/`, with its own lock, results, state, and backups. New state records the selected source path and refuses reuse for a different archive. Old state without this field is accepted only for the original default installation. `--status` includes `source` and `state_dir` for diagnostics and does not create directories. The optional legacy backup is looked up beside the selected archive, never beside another installation.
 
-For example, use `sudo chatgpt-show-other-devices --ensure --source /opt/chatgpt/resources/app.asar`, then check `chatgpt-show-other-devices --status --source /opt/chatgpt/resources/app.asar`. Restore with `sudo chatgpt-show-other-devices --restore --source /opt/chatgpt/resources/app.asar`. Add the explicitly reviewed `--trusted-owner UID` on modifying commands if necessary. Always supply the same path on later operations; moving an installation does not migrate recovery state automatically.
+From the repository directory, use `python3 run.py --source /opt/chatgpt/resources/app.asar`, inspect with `python3 run.py --check --source /opt/chatgpt/resources/app.asar`, and restore with `python3 run.py --restore --source /opt/chatgpt/resources/app.asar`. Add the explicitly reviewed `--trusted-owner UID` on modifying commands if necessary. Always supply the same path on later operations; moving an installation does not migrate recovery state automatically.
 
 Debian's existing trigger and maintainer scripts still target only the default path. They neither discover nor automatically restore custom installations. Restore each custom installation manually before removing the helper, especially before Debian purge deletes its whole state directory. Automatic update hooks for other installation paths and package managers are not implemented in this step. Selecting a path also does not make read-only packages such as mounted AppImages or sandboxed installations writable.
 
@@ -60,13 +60,18 @@ The existing Debian entry point and lifecycle scripts remain independent.
 
 ## Validation scope
 
-Desktop app `26.1027.30824` on one Debian/Ubuntu-family Linux installation was tested manually: the missing entry returned after restarting the app. The persistent companion's trigger was activated and its already-enabled state verified. Broader pairing and platform compatibility is not asserted.
+| App version | Operating system | Verified behavior |
+| --- | --- | --- |
+| `26.1120.50957` | Manjaro Linux, rolling, x86_64; package `chatgpt-desktop 26.1120.50957-1`; Python `3.14.10` | Discovery, read-only inspection, patching, exact restoration, UI visibility, authorization, and an actual remote connection. |
+| `26.1027.30824` | Debian/Ubuntu-family Linux; exact distribution release not recorded by the original project | Original UI patch, Debian file trigger, and already-enabled detection. Full remote pairing was not asserted. |
+
+The Manjaro validation was performed on 2026-11-30. Its optional TPM rule passed udev validation and device-event access verification; persistence across a full reboot remains to be confirmed. The Debian/Ubuntu result is retained from the original project's documentation, not a new test of this fork. These results do not imply compatibility with every Linux installation or future release.
 
 Unit tests use generated archives to test update reapplication, minified variable and asset-name changes, repeatability, exact restoration, backup retention, invalid integrity metadata, duplicate matches, changed UI relationships, and symbolic links. CI additionally exercises installing, triggering, and purging the companion package without an upstream app installed.
 
 Rspack tests use independently written synthetic modules, including incomplete relationships and corrupt second-chunk integrity. When Node.js is available, an additional test evaluates those synthetic modules with mocked dependencies to check visibility for both gate values and preserve readiness checks.
 
-App `26.1120.50957` on Manjaro has been tested with automatic discovery, read-only inspection, patch application, exact restoration, UI visibility, authorization, and a remote connection. The complete archive also passed disposable-copy checks for integrity, unchanged unrelated bytes, and repeated execution. The optional TPM rule passed udev validation and device-event access verification; persistence across a full reboot remains to be confirmed.
+The complete Manjaro archive also passed disposable-copy checks for integrity, unchanged unrelated bytes, and repeated execution. The automated suite was run on Manjaro with Python `3.14.10`, including real temporary-file ACL tests. CI is configured for Ubuntu `22.04` and `24.04`; that configuration is not a claim of a newly observed passing CI run.
 
 Tests cover both archive layouts, ownership policy, isolated state, discovery, confirmation boundaries, and reversible ACL changes on temporary files. No proprietary application archive is required by the test suite. Validation of these installations does not guarantee compatibility with every Linux packaging format or future app release.
 
