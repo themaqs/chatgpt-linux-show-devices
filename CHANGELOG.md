@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.1.0
+
 - Add a clone-and-run launcher with automatic discovery, read-only compatibility checks, and separate consent for optional TPM access.
 - Support the reviewed two-chunk Rspack layout while retaining the original single-asset matcher.
 - Add isolated recovery state for custom archive paths and explicit non-root owner trust.

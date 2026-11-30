@@ -24,6 +24,6 @@ jobs:
       - name: Build Debian package
         run: python3 scripts/build_deb.py
       - name: Verify package contents
-        run: python3 scripts/verify_package.py dist/chatgpt-show-other-devices_1.0.1_all.deb
+        run: python3 scripts/verify_package.py "dist/chatgpt-show-other-devices_$(cat VERSION)_all.deb"
       - name: Install, trigger, and purge on a clean runner
-        run: sh scripts/test_package_ci.sh dist/chatgpt-show-other-devices_1.0.1_all.deb
+        run: sh scripts/test_package_ci.sh "dist/chatgpt-show-other-devices_$(cat VERSION)_all.deb"
