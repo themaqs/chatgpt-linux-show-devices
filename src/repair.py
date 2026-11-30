@@ -238,6 +238,40 @@ def read_json(path, default=None):
     return json.loads(path.read_text())
 
 
+def patch_plan(source, header, raw_header, base):
+    """Prepare and validate all changed bytes without writing files or state."""
+    candidates = [(name, entry) for name, entry in entries(header)
+                  if re.fullmatch(r'webview/assets/remote-connections-settings-[A-Za-z0-9_-]+\.js', name)]
+    if len(candidates) > 1:
+        raise Unsupported('The connection settings asset layout changed; the app was left untouched.')
+    if candidates:
+        asset_name, _ = candidates[0]
+        asset = content(source, header, base, asset_name)
+        patches = [(asset_name, asset, legacy_patch(asset))]
+    else:
+        patches = rspack_patches(source, header, base)
+    patched_header = raw_header
+    for asset_name, asset, patched_asset in patches:
+        entry = node(header, asset_name)
+        old_hash = hashlib.sha256(asset).hexdigest()
+        new_hash = hashlib.sha256(patched_asset).hexdigest()
+        integrity = entry.get('integrity', {})
+        if (integrity.get('algorithm') != 'SHA256' or integrity.get('hash') != old_hash
+                or integrity.get('blocks') != [old_hash]
+                or len(asset) > integrity.get('blockSize', 0)
+                or raw_header.count(old_hash.encode()) != 2):
+            raise Unsupported('The target file integrity layout changed; the app was left untouched.')
+        if len(patched_asset) != len(asset):
+            raise Unsupported('The proposed patch would change archive offsets.')
+        patched_header = patched_header.replace(old_hash.encode(), new_hash.encode())
+    decoded = json.loads(patched_header)
+    for asset_name, _, _ in patches:
+        node(decoded, asset_name)['integrity'] = node(header, asset_name)['integrity']
+    if decoded != header:
+        raise Unsupported('The proposed patch would change unrelated archive metadata.')
+    return patched_header, patches
+
+
 def atomic_json(path, data):
     fd, name = tempfile.mkstemp(prefix='.state-', dir=path.parent)
     try:
@@ -367,6 +401,29 @@ class Repair:
         for stale in others[1:]:
             stale.unlink()
 
+    def inspect(self):
+        """Read-only preflight; ensure() repeats the checks while holding its lock."""
+        self.validate_source()
+        original_hash = sha256(self.source)
+        state = self.read_state()
+        if original_hash == state.get('patched_sha256'):
+            backup = Path(state['backup'])
+            if (backup.parent != self.backups or backup.is_symlink()
+                    or sha256(backup) != state['original_sha256']):
+                raise Unsupported('The enabled patch has no verified recovery backup.')
+            return {'status': 'already_enabled', 'version': state['version']}
+        header, raw, base = archive(self.source)
+        package = json.loads(content(self.source, header, base, 'package.json'))
+        if package.get('name') != 'openai-codex-electron' or not isinstance(package.get('version'), str):
+            raise Unsupported('The application identity changed.')
+        if original_hash == LEGACY_PATCHED:
+            if (self.legacy_backup.is_symlink() or not self.legacy_backup.is_file()
+                    or sha256(self.legacy_backup) != LEGACY_ORIGINAL):
+                raise Unsupported('The earlier verified original backup is unavailable.')
+        else:
+            patch_plan(self.source, header, raw, base)
+        return {'status': 'compatible', 'version': package['version']}
+
     def ensure(self):
         with self.locked():
             if not self.source.exists():
@@ -394,35 +451,7 @@ class Repair:
                                  'patched_sha256': LEGACY_PATCHED, 'backup': str(backup),
                                  'kind': 'adopted_existing_patch', **ownership})
                 return self.record_result({'status': 'adopted_existing_patch', 'version': version})
-            candidates = [(name, entry) for name, entry in entries(header)
-                          if re.fullmatch(r'webview/assets/remote-connections-settings-[A-Za-z0-9_-]+\.js', name)]
-            if len(candidates) > 1:
-                raise Unsupported('The connection settings asset layout changed; the app was left untouched.')
-            if candidates:
-                asset_name, _ = candidates[0]
-                asset = content(self.source, header, base, asset_name)
-                patches = [(asset_name, asset, legacy_patch(asset))]
-            else:
-                patches = rspack_patches(self.source, header, base)
-            patched_header = raw_header
-            for asset_name, asset, patched_asset in patches:
-                entry = node(header, asset_name)
-                old_hash = hashlib.sha256(asset).hexdigest()
-                new_hash = hashlib.sha256(patched_asset).hexdigest()
-                integrity = entry.get('integrity', {})
-                if (integrity.get('algorithm') != 'SHA256' or integrity.get('hash') != old_hash
-                        or integrity.get('blocks') != [old_hash]
-                        or len(asset) > integrity.get('blockSize', 0)
-                        or raw_header.count(old_hash.encode()) != 2):
-                    raise Unsupported('The target file integrity layout changed; the app was left untouched.')
-                if len(patched_asset) != len(asset):
-                    raise Unsupported('The proposed patch would change archive offsets.')
-                patched_header = patched_header.replace(old_hash.encode(), new_hash.encode())
-            decoded = json.loads(patched_header)
-            for asset_name, _, _ in patches:
-                node(decoded, asset_name)['integrity'] = node(header, asset_name)['integrity']
-            if decoded != header:
-                raise Unsupported('The proposed patch would change unrelated archive metadata.')
+            patched_header, patches = patch_plan(self.source, header, raw_header, base)
             metadata = self.source.stat()
             fd, temporary_name = tempfile.mkstemp(prefix='.chatgpt-show-devices-', dir=self.source.parent)
             os.close(fd)
@@ -450,7 +479,7 @@ class Repair:
                 new_state = {'version': version, 'original_sha256': original_hash,
                              'patched_sha256': patched_hash, 'backup': str(backup),
                              'kind': 'guarded_ui_patch', **ownership}
-                if candidates:
+                if len(patches) == 1:
                     new_state['asset'] = patches[0][0]
                 else:
                     new_state['assets'] = [name for name, _, _ in patches]
