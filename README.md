@@ -4,6 +4,8 @@ English · [简体中文](README.zh-CN.md) · [فارسی](README.fa.md) · [Р�
 
 A reversible patch that reveals **Settings → Connections → Control other devices** in compatible ChatGPT desktop installations on Linux. Clone and run; no companion package or additional Python dependencies required.
 
+![Illustrated comparison: the hidden device-control tab before and after the patch](docs/assets/before-after.png)
+
 ## How it works
 
 The launcher discovers the app and checks its identity, JavaScript layout, permissions, and SHA-256 integrity. It changes only known UI visibility checks in `app.asar`, preserving archive sizes and offsets. A verified original backup is saved before atomic replacement. Unsupported installations are left untouched.

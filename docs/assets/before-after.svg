@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="680" viewBox="0 0 1280 680">
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#0b1515"/><stop offset="1" stop-color="#12191f"/></linearGradient>
+    <style>text{font-family:DejaVu Sans,sans-serif}.muted{fill:#9babb2}.white{fill:#f2f7f5}.green{fill:#8ee5ba}.small{font-size:16px}.label{font-size:14px;letter-spacing:2px;font-weight:700}</style>
+  </defs>
+  <rect width="1280" height="680" rx="24" fill="url(#bg)"/>
+  <text x="48" y="54" class="label green">CHATGPT LINUX / SHOW OTHER DEVICES</text>
+  <text x="48" y="105" class="white" font-size="34" font-weight="700">One missing tab. A reversible fix.</text>
+  <text x="48" y="140" class="muted small">Illustrated UI comparison — no account data or upstream application assets.</text>
+  <g transform="translate(48 185)">
+    <rect width="568" height="385" rx="16" fill="#181c20" stroke="#354046"/>
+    <path d="M0 52H568" stroke="#354046"/>
+    <circle cx="24" cy="26" r="5" fill="#6b747b"/><circle cx="43" cy="26" r="5" fill="#6b747b"/><circle cx="62" cy="26" r="5" fill="#6b747b"/>
+    <text x="526" y="32" text-anchor="end" class="label muted">BEFORE</text>
+    <text x="28" y="104" class="white" font-size="28">Connections</text>
+    <rect x="28" y="131" width="161" height="38" rx="10" fill="#2b3339"/>
+    <text x="42" y="156" class="white small">Control this PC</text>
+    <text x="214" y="156" class="muted small">SSH</text>
+    <path d="M28 193H540" stroke="#354046"/>
+    <rect x="28" y="223" width="512" height="105" rx="12" fill="#13171a" stroke="#414b52" stroke-dasharray="5 5"/>
+    <text x="284" y="266" text-anchor="middle" class="white" font-size="20">Device-control tab hidden</text>
+    <text x="284" y="297" text-anchor="middle" class="muted small">The local UI gate hides the entry.</text>
+  </g>
+  <g transform="translate(664 185)">
+    <rect width="568" height="385" rx="16" fill="#181f20" stroke="#579d7b"/>
+    <path d="M0 52H568" stroke="#354b42"/>
+    <circle cx="24" cy="26" r="5" fill="#71c89e"/><circle cx="43" cy="26" r="5" fill="#71c89e"/><circle cx="62" cy="26" r="5" fill="#71c89e"/>
+    <text x="526" y="32" text-anchor="end" class="label green">AFTER</text>
+    <text x="28" y="104" class="white" font-size="28">Connections</text>
+    <text x="28" y="156" class="muted" font-size="15">Control this PC</text>
+    <rect x="175" y="131" width="228" height="38" rx="10" fill="#284b3b" stroke="#579d7b"/>
+    <text x="289" y="156" text-anchor="middle" class="green" font-size="16">Control other devices</text>
+    <text x="428" y="156" class="muted small">SSH</text>
+    <path d="M28 193H540" stroke="#354b42"/>
+    <text x="28" y="233" class="white" font-size="19">Devices you can control from this PC</text>
+    <text x="284" y="281" text-anchor="middle" class="muted small">Continue with the normal authorization flow.</text>
+    <rect x="231" y="307" width="106" height="38" rx="11" fill="#8ee5ba"/>
+    <text x="284" y="332" text-anchor="middle" fill="#10271c" font-size="16" font-weight="700">Set up</text>
+  </g>
+  <text x="48" y="617" class="green" font-size="18" font-weight="700">Discover → Check → Back up → Patch</text>
+  <text x="48" y="648" class="muted" font-size="15">Compatible archives only. Authentication, pairing, and server permissions remain unchanged.</text>
+</svg>

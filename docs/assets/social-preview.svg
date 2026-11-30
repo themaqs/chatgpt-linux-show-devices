@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#0a1715"/><stop offset="1" stop-color="#101b24"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#275940" stop-opacity=".6"/><stop offset="1" stop-color="#275940" stop-opacity="0"/></radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#8ee5ba" stroke-opacity=".035"/></pattern>
+    <style>text{font-family:DejaVu Sans,sans-serif}.muted{fill:#a4b6bc}.white{fill:#f4faf7}.green{fill:#8ee5ba}</style>
+  </defs>
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <rect width="1280" height="640" fill="url(#grid)"/>
+  <ellipse cx="1000" cy="310" rx="430" ry="380" fill="url(#glow)"/>
+  <rect x="48" y="48" width="38" height="38" rx="10" fill="#8ee5ba"/>
+  <path d="M57 62H77V74H57ZM63 78H71M67 74V78" fill="none" stroke="#123023" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="104" y="75" class="green" font-size="17" font-weight="700" letter-spacing="2">CHATGPT LINUX</text>
+  <text x="48" y="197" class="white" font-size="61" font-weight="700">Control your</text>
+  <text x="48" y="273" class="white" font-size="61" font-weight="700">other devices.</text>
+  <text x="48" y="349" class="green" font-size="61" font-weight="700">From Linux.</text>
+  <text x="51" y="408" class="muted" font-size="22">A small, reversible UI patch.</text>
+  <text x="51" y="443" class="muted" font-size="22">Clone. Run. Restore if needed.</text>
+  <g transform="translate(741 151)">
+    <rect width="481" height="316" rx="17" fill="#182222" stroke="#4a7b63"/>
+    <path d="M0 44H481" stroke="#34483e"/>
+    <circle cx="23" cy="23" r="4" fill="#71c89e"/><circle cx="40" cy="23" r="4" fill="#71c89e"/><circle cx="57" cy="23" r="4" fill="#71c89e"/>
+    <text x="28" y="94" class="white" font-size="27">Connections</text>
+    <text x="28" y="138" class="muted" font-size="13">Control this PC</text>
+    <rect x="155" y="115" width="219" height="36" rx="9" fill="#284b3b" stroke="#579d7b"/>
+    <text x="264" y="138" text-anchor="middle" class="green" font-size="15">Control other devices</text>
+    <text x="401" y="138" class="muted" font-size="13">SSH</text>
+    <path d="M28 175H453" stroke="#34483e"/>
+    <rect x="187" y="200" width="65" height="42" rx="5" fill="none" stroke="#8ee5ba" stroke-width="3"/>
+    <path d="M208 242V252M197 252H240M263 224H273M279 224H289M303 211H332V240H303Z" fill="none" stroke="#8ee5ba" stroke-width="3" stroke-linecap="round"/>
+    <text x="240" y="285" text-anchor="middle" class="muted" font-size="15">Normal authorization. Verified backups.</text>
+  </g>
+  <path d="M48 518H1232" stroke="#31473e"/>
+  <text x="48" y="557" class="green" font-size="16" font-weight="700" letter-spacing="1">AUTO-DETECT / CHECK / BACK UP / PATCH</text>
+  <text x="48" y="596" class="muted" font-size="17">themaqs/chatgpt-linux-show-devices</text>
+  <text x="1232" y="557" text-anchor="end" class="white" font-size="16">Tested on Manjaro</text>
+  <text x="1232" y="596" text-anchor="end" class="muted" font-size="14">Unofficial project · UI illustration</text>
+</svg>

@@ -4,6 +4,8 @@
 
 Un parche reversible que muestra **Settings → Connections → Control other devices** en instalaciones compatibles de ChatGPT para Linux. Basta con clonar el repositorio y ejecutarlo; no requiere un paquete auxiliar ni dependencias adicionales de Python.
 
+![Comparación ilustrada: la pestaña oculta antes del parche y visible después](docs/assets/before-after.png)
+
 ## Cómo funciona
 
 El lanzador localiza la aplicación y comprueba su identidad, la estructura de JavaScript, los permisos y la integridad SHA-256. Solo modifica las condiciones conocidas de visibilidad en `app.asar`, conservando tamaños y desplazamientos. Tras guardar y verificar una copia original, sustituye el archivo de forma atómica. Las instalaciones incompatibles quedan intactas.
