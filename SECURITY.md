@@ -4,7 +4,7 @@ This tool writes an application archive with administrator privileges and runs f
 
 The optional `--trusted-owner UID` explicitly trusts one non-root installation owner without depending on a distribution or account name. The owner can change the app, so this must be a deliberate administrator decision, not automatic UID discovery or a publisher-authenticity check. Parent directories must also have reviewed ownership and safe permissions. State and independent backups remain root-owned, while restoration preserves the original app UID/GID. Debian hooks retain the original root-only default. See [installation ownership](docs/implementation.md#installation-ownership) for invocation and removal requirements.
 
-The intended boundary is one UI visibility expression. Authentication, MFA, pairing, remote-host authorization, Electron executable fuses, and server decisions are outside this project's scope.
+The intended boundary is the reviewed UI visibility checks. Authentication, MFA, pairing, remote-host authorization, Electron executable fuses, and server decisions are outside this project's scope.
 
 The optional source-only `scripts/tpm_user_access.py` is separate from the UI package. An administrator can explicitly grant one local user access to `/dev/tpmrm0` and persist it with a udev rule. This grants access to processes running as that user, not just the desktop app. The tool preserves the shared ACL mask, refuses unrelated rules, saves the selected user's original entry, and provides restoration. It never sends TPM commands or bypasses identity or enrollment checks. See [authorization troubleshooting](docs/authorization-troubleshooting.md) before choosing to use it.
 

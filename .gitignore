@@ -10,3 +10,4 @@ auth.json
 .env
 .env.*
 .venv/
+.recovery/

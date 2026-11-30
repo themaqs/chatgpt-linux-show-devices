@@ -4,7 +4,7 @@ Run `python3 -m unittest discover -s tests -v` before submitting a change. Add a
 
 Install the distribution's `acl` package to run the optional TPM-tool tests too; those tests are skipped when `getfacl` or `setfacl` is unavailable. They operate only on temporary files and mocked udev calls, without administrator access, the desktop app, or TPM hardware. Cover restoration and preservation of other ACL entries when changing that tool.
 
-For compatibility reports, include the desktop app version, distribution, installation path, helper version (`dpkg-query -W chatgpt-show-other-devices`), whether the entry appears after a full restart, and the redacted `last_result` from `chatgpt-show-other-devices --status`.
+For compatibility reports, include the desktop app version, distribution, installation path, repository commit (`git rev-parse --short HEAD`), whether the entry appears after a full restart, and redacted output from `python3 run.py --check`. Debian package users may also include the helper version from `dpkg-query -W chatgpt-show-other-devices`.
 
 Report UI visibility and actual device pairing separately. A visible tab alone is not proof of successful remote control.
 

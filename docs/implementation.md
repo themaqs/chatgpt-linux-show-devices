@@ -39,12 +39,35 @@ For example, use `sudo chatgpt-show-other-devices --ensure --source /opt/chatgpt
 
 Debian's existing trigger and maintainer scripts still target only the default path. They neither discover nor automatically restore custom installations. Restore each custom installation manually before removing the helper, especially before Debian purge deletes its whole state directory. Automatic update hooks for other installation paths and package managers are not implemented in this step. Selecting a path also does not make read-only packages such as mounted AppImages or sandboxed installations writable.
 
+## Clone-and-run launcher
+
+The repository-root `run.py` discovers archives from running executable paths,
+PATH launcher locations, and bounded conventional system/user directories. It
+never executes a discovered launcher or scans account credentials. Multiple
+candidates require an explicit `--source`; it does not guess which one to patch.
+`--check` performs read-only inspection, including integrity validation through
+the same `patch_plan()` used by `ensure()`, without creating recovery state.
+The privileged helper revalidates everything under its own lock before writing.
+
+The launcher refuses UI changes while the selected application executable is
+still running. An already-enabled installation can be checked without closing
+the app. A UI change requires confirmation or `--yes`; persistent TPM access
+has separate consent and is never implicitly approved by `--yes`. TPM checks
+only open and close the resource-manager device. No TPM commands are sent.
+After an attempted UI patch, the launcher verifies the recorded patched hash
+before offering any TPM change. Restoring the UI does not remove TPM policy.
+The existing Debian entry point and lifecycle scripts remain independent.
+
 ## Validation scope
 
 Desktop app `26.1027.30824` on one Debian/Ubuntu-family Linux installation was tested manually: the missing entry returned after restarting the app. The persistent companion's trigger was activated and its already-enabled state verified. Broader pairing and platform compatibility is not asserted.
 
 Unit tests use generated archives to test update reapplication, minified variable and asset-name changes, repeatability, exact restoration, backup retention, invalid integrity metadata, duplicate matches, changed UI relationships, and symbolic links. CI additionally exercises installing, triggering, and purging the companion package without an upstream app installed.
 
-Rspack tests use independently written synthetic modules, including incomplete relationships and corrupt second-chunk integrity. When Node.js is available, an additional test evaluates those synthetic modules with mocked dependencies to check visibility for both gate values and preserve readiness checks. Matching the locally installed Rspack assets has been checked read-only; this does not establish successful runtime pairing or package-manager support on Arch/Manjaro.
+Rspack tests use independently written synthetic modules, including incomplete relationships and corrupt second-chunk integrity. When Node.js is available, an additional test evaluates those synthetic modules with mocked dependencies to check visibility for both gate values and preserve readiness checks.
+
+App `26.1120.50957` on Manjaro has been tested with automatic discovery, read-only inspection, patch application, exact restoration, UI visibility, authorization, and a remote connection. The complete archive also passed disposable-copy checks for integrity, unchanged unrelated bytes, and repeated execution. The optional TPM rule passed udev validation and device-event access verification; persistence across a full reboot remains to be confirmed.
+
+Tests cover both archive layouts, ownership policy, isolated state, discovery, confirmation boundaries, and reversible ACL changes on temporary files. No proprietary application archive is required by the test suite. Validation of these installations does not guarantee compatibility with every Linux packaging format or future app release.
 
 If upstream removes this gate or changes the structural relationship, prefer leaving the official app intact until a new layout has been reviewed and covered by fixtures.

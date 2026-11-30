@@ -2,9 +2,12 @@
 
 ## Unreleased
 
+- Add a clone-and-run launcher with automatic discovery, read-only compatibility checks, and separate consent for optional TPM access.
+- Support the reviewed two-chunk Rspack layout while retaining the original single-asset matcher.
+- Add isolated recovery state for custom archive paths and explicit non-root owner trust.
+- Make English the default README and provide Chinese, Persian, Russian, and Spanish translations.
 - Add separate, opt-in TPM access tooling with a persistent per-user rule, guarded restoration, and temporary-file ACL tests; the default Debian package does not install it.
 - Document passkey verification, expired enrollment challenges, and fresh-request recovery for `State mismatch`.
-- Use Chinese as the default README and keep an independent English version.
 
 ## 1.0.1
 

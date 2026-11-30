@@ -1,0 +1,70 @@
+# ChatGPT Linux: controlar otros dispositivos
+
+[English](README.md) · [简体中文](README.zh-CN.md) · [فارسی](README.fa.md) · [Русский](README.ru.md) · Español
+
+Un parche reversible que muestra **Settings → Connections → Control other devices** en instalaciones compatibles de ChatGPT para Linux. Basta con clonar el repositorio y ejecutarlo; no requiere un paquete auxiliar ni dependencias adicionales de Python.
+
+## Cómo funciona
+
+El lanzador localiza la aplicación y comprueba su identidad, la estructura de JavaScript, los permisos y la integridad SHA-256. Solo modifica las condiciones conocidas de visibilidad en `app.asar`, conservando tamaños y desplazamientos. Tras guardar y verificar una copia original, sustituye el archivo de forma atómica. Las instalaciones incompatibles quedan intactas.
+
+No modifica el inicio de sesión, la MFA, el emparejamiento ni los permisos del servidor.
+
+## Ejecución
+
+Requisitos: Linux, Python **3.10+**, una instalación compatible que permita escritura y permisos de administrador para los cambios. Usa tu usuario habitual; el lanzador solicitará `sudo` cuando sea necesario.
+
+```sh
+git clone https://github.com/themaqs/chatgpt-linux-show-devices.git
+cd chatgpt-linux-show-devices
+python3 run.py --check
+python3 run.py
+```
+
+Cierra ChatGPT completamente antes de aplicar o revertir el parche. Después, abre la aplicación y sigue su proceso normal de autorización.
+
+Para una ubicación personalizada o varias instalaciones, indica el archivo:
+
+```sh
+python3 run.py --source /absolute/path/to/resources/app.asar
+```
+
+Vuelve a ejecutarlo después de actualizar la aplicación: este método no instala mecanismos de actualización automática. No se admiten imágenes de solo lectura ni estructuras desconocidas. La compatibilidad depende de la instalación, no solo de la distribución.
+
+## Copias de seguridad y recuperación
+
+Las copias y los datos de recuperación se guardan en `/var/lib/chatgpt-show-other-devices/`, con directorios separados para rutas personalizadas. Se conserva el original actual y un original anterior.
+
+Con ChatGPT cerrado, desde el directorio del repositorio:
+
+```sh
+python3 run.py --restore
+```
+
+Si la aplicación no abre, restaura directamente desde el terminal, sin iniciarla:
+
+```sh
+sudo python3 -I src/repair.py --restore
+```
+
+Para instalaciones personalizadas, usa el mismo `--source`. La restauración exige un archivo que coincida con el parche y una copia verificada; no sobrescribe una versión nueva distinta. Conserva el repositorio y las copias hasta terminar las pruebas.
+
+## Acceso opcional al TPM
+
+Si la autorización falla porque el usuario no puede abrir `/dev/tpmrm0`, el lanzador puede ofrecer una regla `udev` reversible para ese usuario. Requiere las herramientas `acl` y `udevadm` **254+**. El permiso se concede a los procesos del usuario, no solo a ChatGPT, y necesita consentimiento separado. La opción `--yes` solo aprueba el parche de la interfaz.
+
+Revocar el acceso al TPM por separado:
+
+```sh
+sudo python3 -I scripts/tpm_user_access.py --user "$(id -un)" --restore
+```
+
+## Más información
+
+[Autorización](docs/authorization-troubleshooting.md) · [Implementación](docs/implementation.md) · [Contribuciones](CONTRIBUTING.md) · [Seguridad](SECURITY.md)
+
+Los archivos originales de empaquetado Debian siguen en `packaging/debian/`.
+
+## Licencia
+
+[MIT](LICENSE). Basado en el [proyecto original de DiYulin](https://github.com/DiYulin/chatgpt-linux-show-devices). Proyecto no oficial, sin afiliación ni aprobación de OpenAI. No se distribuyen archivos de la aplicación original ni datos de cuentas.
