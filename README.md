@@ -4,6 +4,8 @@ English · [简体中文](README.zh-CN.md) · [فارسی](README.fa.md) · [Р�
 
 A reversible patch that reveals **Settings → Connections → Control other devices** in compatible ChatGPT desktop installations on Linux. Clone and run; no companion package or additional Python dependencies required.
 
+> **Update — 2026-12-14:** On our **Manjaro Linux (rolling, x86_64)** system, **ChatGPT 26.1212.21740** shows **Control other devices** without this UI patch. Both application archives match the installed package's SHA-256 checksums. **Skip the patch if the tab is already visible.** This observation covers this version and setup; authorization and TPM access remain separate.
+
 ![Illustrated comparison: the hidden device-control tab before and after the patch](docs/assets/before-after.png)
 
 ## How it works
