@@ -6,6 +6,8 @@ A reversible patch that reveals **Settings → Connections → Control other dev
 
 > **Update — 2026-12-14:** On our **Manjaro Linux (rolling, x86_64)** system, **ChatGPT 26.1212.21740** shows **Control other devices** without this UI patch. Both application archives match the installed package's SHA-256 checksums. **Skip the patch if the tab is already visible.** This observation covers this version and setup; authorization and TPM access remain separate.
 
+> **Status: limited maintenance.** No new features are planned. The repository remains available for older affected builds and recovery; maintenance is limited to critical fixes and documentation.
+
 ![Illustrated comparison: the hidden device-control tab before and after the patch](docs/assets/before-after.png)
 
 ## How it works

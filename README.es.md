@@ -6,6 +6,8 @@ Un parche reversible que muestra **Settings → Connections → Control other de
 
 > **Actualización — 2026-12-14:** En nuestro sistema **Manjaro Linux (rolling, x86_64)**, **ChatGPT 26.1212.21740** muestra **Control other devices** sin este parche de interfaz. Las sumas SHA-256 de ambos archivos de la aplicación coinciden con el paquete instalado. **No apliques el parche si la pestaña ya está visible.** Esta observación corresponde a esta versión y sistema; la autorización y el acceso al TPM siguen siendo cuestiones independientes.
 
+> **Estado: mantenimiento limitado.** No se prevén nuevas funciones. El repositorio sigue disponible para versiones antiguas afectadas y tareas de recuperación; el mantenimiento se limita a correcciones críticas y documentación.
+
 ![Comparación ilustrada: la pestaña oculta antes del parche y visible después](docs/assets/before-after.png)
 
 ## Cómo funciona
